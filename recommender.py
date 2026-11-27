@@ -84,17 +84,6 @@ def recommend(history, limit=DEFAULT_LIMIT):
             # then we add the title of the history film that "voted" for it
             because.setdefault(rec_id, []).append(movie["title"])
 
-            # Step 3: skip films already watched or with too few ratings
-            if rec_id in watched_ids:
-                continue
-            if rec.get("vote_count", 0) < MIN_VOTE_COUNT:
-                continue
-
-            candidates[rec_id] = rec
-            # setdefault creates an empty list the first time a film shows up,
-            # then we add the title of the history film that "voted" for it
-            because.setdefault(rec_id, []).append(movie["title"])
-
     # Step 4: sort by number of votes, then by rating, highest first.
     # The key returns a pair: Python compares the first item (votes) and
     # only looks at the second (rating) when the first one is a tie.
