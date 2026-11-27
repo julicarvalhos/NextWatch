@@ -107,3 +107,42 @@ def get_movie_details(movie_id):
     else:
         print(f"Error fetching movie details. Status code: {response.status_code}")
         return None
+
+def get_recommendations(movie_id):
+    """
+    Fetches TMDB's recommendations for one movie,
+    based on what people who liked it also liked.
+
+    Used by recommender.py, once for each movie in the watch history.
+
+    Parameters:
+        movie_id (int): The TMDB ID of the movie, e.g. 279 for Amadeus
+
+    Returns:
+        list: Up to 20 movie dictionaries in TMDB's raw format, most
+              relevant first. Besides the fields returned by search_movie(),
+              each one has "vote_count" (how many people rated it).
+              Returns an empty list if TMDB can't be reached or answers
+              with an error, so one failing movie doesn't break the others.
+    """
+
+    url = f"{BASE_URL}/movie/{movie_id}/recommendations"
+
+    params = {
+        "api_key": API_KEY,
+        "language": "en-US"
+    }
+
+    try:
+        response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
+    except requests.RequestException as error:
+        print(f"Could not reach TMDB: {error}")
+        return []
+
+    if response.status_code == 200:
+        # Same wrapping as the search endpoint:
+        # { "page": 1, "results": [...], "total_pages": ..., "total_results": ... }
+        return response.json()["results"]
+    else:
+        print(f"Error fetching recommendations. Status code: {response.status_code}")
+        return []
