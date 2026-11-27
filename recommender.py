@@ -16,6 +16,8 @@
 # a list, so it can be tested on its own in the terminal.
 # Used by the /recommendations route in app.py.
 
+from concurrent.futures import ThreadPoolExecutor
+
 from tmdb import get_recommendations
 
 # Films rated by fewer people than this are ignored. Their average is
@@ -24,6 +26,10 @@ MIN_VOTE_COUNT = 200
 
 # How many recommendations to return by default
 DEFAULT_LIMIT = 10
+
+# How many requests to TMDB can run at the same time.
+# Enough to make the engine fast, low enough not to hit TMDB's rate limit.
+MAX_PARALLEL_REQUESTS = 10
 
 
 def recommend(history, limit=DEFAULT_LIMIT):
@@ -50,10 +56,33 @@ def recommend(history, limit=DEFAULT_LIMIT):
     candidates = {}  # id -> the film's data from TMDB
     because = {}     # id -> titles of the history films that recommended it
 
-    # Steps 1 and 2: fetch every film's recommendations and collect the votes
-    for movie in history:
-        for rec in get_recommendations(movie["id"]):
+        # Step 1: fetch every film's recommendations in parallel.
+    # Almost all the time is spent waiting for TMDB to answer, so instead
+    # of waiting for one film at a time, up to MAX_PARALLEL_REQUESTS
+    # requests wait together. executor.map works like map(): it returns
+    # the results in the same order as the history.
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL_REQUESTS) as executor:
+        all_recommendations = list(executor.map(
+            lambda movie: get_recommendations(movie["id"]),
+            history
+        ))
+
+    # Step 2: collect the votes. zip pairs each history film with its own
+    # list of recommendations, since both are in the same order.
+    for movie, recommendations in zip(history, all_recommendations):
+        for rec in recommendations:
             rec_id = rec["id"]
+
+            # Step 3: skip films already watched or with too few ratings
+            if rec_id in watched_ids:
+                continue
+            if rec.get("vote_count", 0) < MIN_VOTE_COUNT:
+                continue
+
+            candidates[rec_id] = rec
+            # setdefault creates an empty list the first time a film shows up,
+            # then we add the title of the history film that "voted" for it
+            because.setdefault(rec_id, []).append(movie["title"])
 
             # Step 3: skip films already watched or with too few ratings
             if rec_id in watched_ids:
