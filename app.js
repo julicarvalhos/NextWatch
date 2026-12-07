@@ -144,8 +144,10 @@ async function addToHistory(movie, li) {
       modal.classList.remove('open');
       modalInput.value = '';
       modalResults.innerHTML = '';
-      // Redraw the strip so the new film shows up right away
+      // Redraw the strip so the new film shows up right away,
+      // and recalculate the recommendations with it
       loadHistory();
+      loadRecommendations();
     } else if (response.status === 409) {
       // Duplicate: keep the modal open and explain on the clicked line
       li.textContent = `${movie.title} - already in your history`;
@@ -243,8 +245,10 @@ async function removeFromHistory(movie) {
     alert('Could not reach the server.');
   }
 
-  // Redraw in every case, so the strip always matches history.json
+  // Redraw in every case, so the strip always matches history.json,
+  // and recalculate the recommendations without the removed film
   loadHistory();
+  loadRecommendations();
 }
 
 // Draw the history as soon as the page opens
@@ -260,17 +264,35 @@ const recommendationsList = document.getElementById('recommendations-list');
 
 /**
  * Fetches the recommendations from the server and draws them.
- * Takes a couple of seconds; meanwhile the dashed placeholders
- * from index.html stay on screen as a loading state.
+ * Runs when the page opens and again whenever the history changes.
+ * Takes a couple of seconds, so the current row is faded meanwhile
+ * (on the first load, the dashed placeholders from index.html).
  */
 async function loadRecommendations() {
+  // The "loading" class fades the row (see .poster-grid.loading in style.css)
+  recommendationsList.classList.add('loading');
+
   try {
     const response = await fetch(`${API_URL}/recommendations`);
     const movies = await response.json();
     renderRecommendations(movies);
   } catch (error) {
-    recommendationsList.textContent = 'Could not reach the server.';
+    showRecommendationsMessage('Could not reach the server.');
   }
+
+  recommendationsList.classList.remove('loading');
+}
+
+/**
+ * Replaces the recommendations row with a single line of text.
+ * Used when there's nothing to recommend or the server can't be reached.
+ */
+function showRecommendationsMessage(text) {
+  recommendationsList.innerHTML = '';
+  const message = document.createElement('p');
+  message.className = 'recommendations-message';
+  message.textContent = text;
+  recommendationsList.appendChild(message);
 }
 
 /**
@@ -281,6 +303,11 @@ async function loadRecommendations() {
  */
 function renderRecommendations(movies) {
   recommendationsList.innerHTML = '';
+    // Empty history, or no recommendation passed the filters in recommender.py
+  if (movies.length === 0) {
+    showRecommendationsMessage('Add a few films to your history to get recommendations.');
+    return;
+  }
 
   movies.forEach((movie) => {
     // <div class="poster"> already has its styles in style.css (section 4)

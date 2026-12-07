@@ -245,6 +245,20 @@ main {
   margin-top: 2px;
 }
 
+/* Faded while new recommendations load after the history changes */
+.poster-grid.loading {
+  opacity: 0.4;
+  transition: opacity 0.2s;
+}
+
+/* Shown instead of posters: empty history or server unreachable */
+.recommendations-message {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: #9A8A75;
+  padding: 1rem 0;
+}
 
 /* ---------- 5. History strip (issue #12) ---------- */
 
