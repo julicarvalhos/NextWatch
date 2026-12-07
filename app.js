@@ -12,6 +12,7 @@
 //   2. Searching as the user types (issue #11)
 //   3. Adding the clicked film to the history (issue #11)
 //   4. Showing and removing films in the history strip (issue #12)
+//   5. Showing recommendations based on the history (issue #7)
 
 
 // ---------- 1. Modal open / close ----------
@@ -245,3 +246,75 @@ async function removeFromHistory(movie) {
 
 // Draw the history as soon as the page opens
 loadHistory();
+
+// ---------- 5. Recommendations (issue #7) ----------
+
+// Bigger images than the history thumbnails: the posters are 160px wide,
+// and w342 stays sharp on high-resolution screens
+const POSTER_URL = 'https://image.tmdb.org/t/p/w342';
+
+const recommendationsList = document.getElementById('recommendations-list');
+
+/**
+ * Fetches the recommendations from the server and draws them.
+ * Takes a couple of seconds; meanwhile the dashed placeholders
+ * from index.html stay on screen as a loading state.
+ */
+async function loadRecommendations() {
+  try {
+    const response = await fetch(`${API_URL}/recommendations`);
+    const movies = await response.json();
+    renderRecommendations(movies);
+  } catch (error) {
+    recommendationsList.textContent = 'Could not reach the server.';
+  }
+}
+
+/**
+ * Replaces the recommendations row with one poster card per film.
+ *
+ * @param {Array} movies - films from /recommendations:
+ *   { id, title, year, rating, poster, score, because }
+ */
+function renderRecommendations(movies) {
+  recommendationsList.innerHTML = '';
+
+  movies.forEach((movie) => {
+    // <div class="poster"> already has its styles in style.css (section 4)
+    const card = document.createElement('div');
+    card.className = 'poster';
+    // Hovering explains why the film was recommended
+    card.title = `Because you watched ${movie.because.join(', ')}`;
+
+    // Films without a poster keep the card's dark background
+    if (movie.poster) {
+      const img = document.createElement('img');
+      img.src = POSTER_URL + movie.poster;
+      img.alt = movie.title;
+      card.appendChild(img);
+    }
+
+    // Title and details sit on top of the image, at the bottom of the card
+    const info = document.createElement('div');
+    info.className = 'poster-info';
+
+    const title = document.createElement('p');
+    title.className = 'poster-title';
+    title.textContent = movie.title;
+
+    // "2001 · ★ 7.8". rating can be missing, so only show it if it's a number.
+    // toFixed(1) rounds to one decimal place: 7.759 -> "7.8"
+    const details = document.createElement('p');
+    details.className = 'poster-year';
+    const rating = typeof movie.rating === 'number' ? ` · ★ ${movie.rating.toFixed(1)}` : '';
+    details.textContent = `${movie.year || '—'}${rating}`;
+
+    info.append(title, details);
+    card.appendChild(info);
+
+    recommendationsList.appendChild(card);
+  });
+}
+
+// Load the recommendations as soon as the page opens
+loadRecommendations();

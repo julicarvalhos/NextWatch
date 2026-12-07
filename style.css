@@ -145,14 +145,19 @@ main {
 
 /* ---------- 4. Recommendation posters (issue #7) ---------- */
 
-/* Posters side by side in a row */
+/* Posters side by side in a single row. When they don't fit, the row
+   scrolls sideways (like a streaming app) instead of breaking the layout. */
 .poster-grid {
   display: flex;
   gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px; /* room for the scrollbar under the posters */
+  scrollbar-width: thin;
+  scrollbar-color: #C4B49A transparent;
 }
 
 /*
-  Empty dashed boxes shown until real recommendations exist.
+  Empty dashed boxes shown while the recommendations load.
   aspect-ratio 2/3 is the shape of a movie poster, so the height
   follows the width automatically. flex-shrink: 0 stops the
   boxes from getting squeezed when the row runs out of space.
@@ -166,10 +171,11 @@ main {
 }
 
 /*
-  A real poster. Not used yet: issue #7 will create these from JavaScript.
+  A real poster, created by renderRecommendations() in app.js.
   The image fills the card and the title sits on top of it, at the bottom.
   position: relative makes it the reference for the absolutely
-  positioned image inside it.
+  positioned image inside it. The dark background shows when
+  a film has no poster, keeping the light title readable.
 */
 .poster {
   width: 160px;
@@ -182,6 +188,7 @@ main {
   position: relative;
   overflow: hidden;
   cursor: pointer;
+  background: #1A1208;
 }
 
 /*
@@ -196,9 +203,29 @@ main {
   object-fit: cover;
 }
 
-/* position: relative puts the text above the absolute image */
+/*
+  Dark fade over the bottom half of the poster, so the light title
+  stays readable even on bright images. ::after creates an extra,
+  empty layer inside the card without adding any HTML.
+  It goes from almost opaque ink at the bottom to transparent at 55%.
+*/
+.poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(26, 18, 8, 0.95) 0%,
+    rgba(26, 18, 8, 0.6) 25%,
+    rgba(26, 18, 8, 0) 55%
+  );
+}
+
+/* z-index: 1 keeps the text above the fade layer, which would
+   otherwise be drawn on top of it (it comes later in the card) */
 .poster-info {
   position: relative;
+  z-index: 1;
 }
 
 /* Light text on a dark shadow so it stays readable on any poster */
