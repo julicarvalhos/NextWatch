@@ -14,7 +14,7 @@
 #   GET    /history            the full watch history
 #   POST   /history            add one movie to the history
 #   DELETE /history/<id>       remove one movie from the history
-#   GET    /recommendations    up to 10 films recommended from the history
+#   GET    /recommendations    films recommended from the history (see recommender.py)
 #
 # Run with: python app.py   (then the API lives at http://127.0.0.1:5000)
 
@@ -93,8 +93,8 @@ def recommendations():
     of every film in the history.
 
     Returns:
-        JSON list with up to 10 movies, best first. Each has the fields
-        from format_movie plus:
+        JSON list with up to DEFAULT_LIMIT movies (recommender.py), best first.
+        Each has the fields from format_movie plus:
             score:   how many films in the history recommended it
             because: the titles of those films
         An empty list if the history is empty.

@@ -24,8 +24,9 @@ from tmdb import get_recommendations
 # unreliable, and an obscure film rated 10 by two people would win every tie.
 MIN_VOTE_COUNT = 200
 
-# How many recommendations to return by default
-DEFAULT_LIMIT = 10
+# How many recommendations to return by default. The page shows them
+# in a row that scrolls sideways, so a longer list is fine.
+DEFAULT_LIMIT = 20
 
 # How many requests to TMDB can run at the same time.
 # Enough to make the engine fast, low enough not to hit TMDB's rate limit.
