@@ -189,7 +189,10 @@ async function loadHistory() {
 function renderHistory(history) {
   historyList.innerHTML = '';
 
-  history.forEach((movie) => {
+  // history.json keeps films in the order they were added (newest last).
+  // The strip shows the newest first. slice() makes a copy before reversing,
+  // because reverse() changes the array it's called on.
+  history.slice().reverse().forEach((movie) => {
     // <div class="thumb"> holds the image and the title (styles in style.css)
     const thumb = document.createElement('div');
     thumb.className = 'thumb';

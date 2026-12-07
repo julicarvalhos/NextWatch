@@ -248,22 +248,32 @@ main {
 
 /* ---------- 5. History strip (issue #12) ---------- */
 
-/* Row with the thumbnails followed by the "+" button */
+/*
+  The "+" button followed by the thumbnails. flex-wrap moves them to a
+  new row when they reach the edge, instead of stretching the page sideways.
+  gap: 16px between rows, 10px between thumbnails.
+*/
 .history-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
+  gap: 16px 10px;
 }
 
+/*
+  display: contents removes this box from the layout: its thumbnails
+  behave as direct children of .history-strip, so they wrap together
+  with the "+" button as a single sequence.
+  The element still exists, so app.js can keep filling it.
+*/
 .history-list {
-  display: flex;
-  gap: 8px;
+  display: contents;
 }
 
 /* A small poster thumbnail, created by renderHistory() in app.js.
    Clicking it removes the film from the history. */
 .thumb {
-  width: 56px;
+  width: 80px;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -291,7 +301,7 @@ main {
 
 /* Title under the thumbnail, cut with "…" when it doesn't fit in one line */
 .thumb-name {
-  font-size: 9px;
+  font-size: 10px;
   color: #7A6A55;
   margin-top: 3px;
   line-height: 1.2;
@@ -302,7 +312,7 @@ main {
 
 /* The "+" button has the same size and shape as a thumbnail */
 .add-btn {
-  width: 56px;
+  width: 80px;
   aspect-ratio: 2/3;
   background: transparent;
   border: 1px dashed #C4B49A;
