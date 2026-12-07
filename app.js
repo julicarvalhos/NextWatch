@@ -12,6 +12,7 @@
 //   2. Searching as the user types (issue #11)
 //   3. Adding the clicked film to the history (issue #11)
 //   4. Showing and removing films in the history strip (issue #12)
+//   5. Showing recommendations based on the history (issue #7)
 
 
 // ---------- 1. Modal open / close ----------
@@ -143,8 +144,10 @@ async function addToHistory(movie, li) {
       modal.classList.remove('open');
       modalInput.value = '';
       modalResults.innerHTML = '';
-      // Redraw the strip so the new film shows up right away
+      // Redraw the strip so the new film shows up right away,
+      // and recalculate the recommendations with it
       loadHistory();
+      loadRecommendations();
     } else if (response.status === 409) {
       // Duplicate: keep the modal open and explain on the clicked line
       li.textContent = `${movie.title} - already in your history`;
@@ -188,7 +191,10 @@ async function loadHistory() {
 function renderHistory(history) {
   historyList.innerHTML = '';
 
-  history.forEach((movie) => {
+  // history.json keeps films in the order they were added (newest last).
+  // The strip shows the newest first. slice() makes a copy before reversing,
+  // because reverse() changes the array it's called on.
+  history.slice().reverse().forEach((movie) => {
     // <div class="thumb"> holds the image and the title (styles in style.css)
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
@@ -239,9 +245,106 @@ async function removeFromHistory(movie) {
     alert('Could not reach the server.');
   }
 
-  // Redraw in every case, so the strip always matches history.json
+  // Redraw in every case, so the strip always matches history.json,
+  // and recalculate the recommendations without the removed film
   loadHistory();
+  loadRecommendations();
 }
 
 // Draw the history as soon as the page opens
 loadHistory();
+
+// ---------- 5. Recommendations (issue #7) ----------
+
+// Bigger images than the history thumbnails: the posters are 160px wide,
+// and w342 stays sharp on high-resolution screens
+const POSTER_URL = 'https://image.tmdb.org/t/p/w342';
+
+const recommendationsList = document.getElementById('recommendations-list');
+
+/**
+ * Fetches the recommendations from the server and draws them.
+ * Runs when the page opens and again whenever the history changes.
+ * Takes a couple of seconds, so the current row is faded meanwhile
+ * (on the first load, the dashed placeholders from index.html).
+ */
+async function loadRecommendations() {
+  // The "loading" class fades the row (see .poster-grid.loading in style.css)
+  recommendationsList.classList.add('loading');
+
+  try {
+    const response = await fetch(`${API_URL}/recommendations`);
+    const movies = await response.json();
+    renderRecommendations(movies);
+  } catch (error) {
+    showRecommendationsMessage('Could not reach the server.');
+  }
+
+  recommendationsList.classList.remove('loading');
+}
+
+/**
+ * Replaces the recommendations row with a single line of text.
+ * Used when there's nothing to recommend or the server can't be reached.
+ */
+function showRecommendationsMessage(text) {
+  recommendationsList.innerHTML = '';
+  const message = document.createElement('p');
+  message.className = 'recommendations-message';
+  message.textContent = text;
+  recommendationsList.appendChild(message);
+}
+
+/**
+ * Replaces the recommendations row with one poster card per film.
+ *
+ * @param {Array} movies - films from /recommendations:
+ *   { id, title, year, rating, poster, score, because }
+ */
+function renderRecommendations(movies) {
+  recommendationsList.innerHTML = '';
+    // Empty history, or no recommendation passed the filters in recommender.py
+  if (movies.length === 0) {
+    showRecommendationsMessage('Add a few films to your history to get recommendations.');
+    return;
+  }
+
+  movies.forEach((movie) => {
+    // <div class="poster"> already has its styles in style.css (section 4)
+    const card = document.createElement('div');
+    card.className = 'poster';
+    // Hovering explains why the film was recommended
+    card.title = `Because you watched ${movie.because.join(', ')}`;
+
+    // Films without a poster keep the card's dark background
+    if (movie.poster) {
+      const img = document.createElement('img');
+      img.src = POSTER_URL + movie.poster;
+      img.alt = movie.title;
+      card.appendChild(img);
+    }
+
+    // Title and details sit on top of the image, at the bottom of the card
+    const info = document.createElement('div');
+    info.className = 'poster-info';
+
+    const title = document.createElement('p');
+    title.className = 'poster-title';
+    title.textContent = movie.title;
+
+    // "2001 · ★ 7.8". rating can be missing, so only show it if it's a number.
+    // toFixed(1) rounds to one decimal place: 7.759 -> "7.8"
+    const details = document.createElement('p');
+    details.className = 'poster-year';
+    const rating = typeof movie.rating === 'number' ? ` · ★ ${movie.rating.toFixed(1)}` : '';
+    details.textContent = `${movie.year || '—'}${rating}`;
+
+    info.append(title, details);
+    card.appendChild(info);
+
+    recommendationsList.appendChild(card);
+  });
+}
+
+// Load the recommendations as soon as the page opens
+loadRecommendations();
