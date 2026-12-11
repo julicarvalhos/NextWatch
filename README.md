@@ -117,6 +117,7 @@ NextWatch/
 ├── requirements.txt       Python dependencies
 ├── tests/                 Automated tests (pytest)
 ├── requirements-dev.txt   Dependencies for development (pytest)
+├── LICENSE                MIT license
 └── main.py                Early terminal prototype
 ```
 
@@ -129,6 +130,10 @@ NextWatch/
 | POST | `/history` | Add a film to the history |
 | DELETE | `/history/<id>` | Remove a film from the history |
 | GET | `/recommendations` | Recommendations based on the history |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ## Credits
 
