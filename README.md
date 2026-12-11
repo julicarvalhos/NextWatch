@@ -1,5 +1,7 @@
 # NextWatch
 
+![Tests](https://github.com/julicarvalhos/NextWatch/actions/workflows/tests.yml/badge.svg)
+
 Personalized movie recommendations based on your watch history.
 
 Add the films you've watched, and NextWatch suggests what to watch next by combining TMDB's recommendations for every film in your history.
@@ -91,20 +93,31 @@ Keep it running, then open `index.html` in your browser.
 
 Your history is saved in `history.json`, created on first use and kept out of Git.
 
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests cover the recommendation engine and never call TMDB: its responses are replaced by made-up lists. They also run automatically on GitHub for every push and pull request.
+
 ## Project structure
 
 ```
 NextWatch/
-├── app.py              Flask server and API routes
-├── recommender.py      Recommendation engine
-├── tmdb.py             All communication with the TMDB API
-├── history.py          Reads and writes history.json
-├── index.html          Page structure
-├── style.css           Page styles
-├── app.js              Page behavior: search, history, recommendations
-├── config.example.py   Template for config.py
-├── requirements.txt    Python dependencies
-└── main.py             Early terminal prototype
+├── app.py                 Flask server and API routes
+├── recommender.py         Recommendation engine
+├── tmdb.py                All communication with the TMDB API
+├── history.py             Reads and writes history.json
+├── index.html             Page structure
+├── style.css              Page styles
+├── app.js                 Page behavior: search, history, recommendations
+├── config.example.py      Template for config.py
+├── requirements.txt       Python dependencies
+├── tests/                 Automated tests (pytest)
+├── requirements-dev.txt   Dependencies for development (pytest)
+└── main.py                Early terminal prototype
 ```
 
 ## API routes

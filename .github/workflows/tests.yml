@@ -1,0 +1,40 @@
+# .github/workflows/tests.yml
+#
+# Runs the test suite automatically on GitHub's machines:
+# on every push to main and on every pull request.
+# The result shows up as a check on the pull request.
+
+name: Tests
+
+# When to run
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # A fresh Ubuntu machine, created for each run
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          # Reuses downloaded packages between runs, so installs are faster
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # The real config.py is never committed. The tests don't call TMDB,
+      # but importing tmdb.py needs a config.py to exist.
+      - name: Create config.py from the example
+        run: cp config.example.py config.py
+
+      - name: Run tests
+        run: pytest -v
